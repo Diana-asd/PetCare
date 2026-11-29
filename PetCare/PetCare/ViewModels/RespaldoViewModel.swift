@@ -4,7 +4,6 @@
 //
 //  Created by Christian on 27/11/26.
 //
-
 import Foundation
 import Combine
 import CoreData
@@ -44,6 +43,7 @@ final class RespaldoViewModel: ObservableObject {
         operacionActual = id
         trabajando = true
         mensaje = nil
+        print("RESPALDO: operación iniciada")
 
         Task {
             do {
@@ -52,7 +52,7 @@ final class RespaldoViewModel: ObservableObject {
                 esError = false
                 mensaje = texto
             } catch {
-                print("Error de respaldo: \(error)")
+                print("RESPALDO: error final: \(error)")
                 guard operacionActual == id else { return }
                 esError = true
                 mensaje = "No se pudo completar. Revisa tu conexión e inténtalo de nuevo."

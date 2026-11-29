@@ -8,6 +8,7 @@
 import Foundation
 import CoreData
 import FirebaseFirestore
+import FirebaseCore
 
 @MainActor
 enum RespaldoService {
@@ -20,25 +21,59 @@ enum RespaldoService {
 
     /// Sube (o actualiza) cada mascota de la cuenta como un documento.
     static func respaldar(uid: String, contexto: NSManagedObjectContext) async throws -> Int {
+        print("RESPALDO: inicio. Proyecto Firebase = \(FirebaseApp.app()?.options.projectID ?? "NO CONFIGURADO"), uid = \(uid)")
+
+        // Diagnóstico: todas las mascotas del teléfono y de quién son
+        let todas: NSFetchRequest<Mascota> = Mascota.fetchRequest()
+        let todasLasMascotas = try contexto.fetch(todas)
+        print("RESPALDO: mascotas totales en el teléfono = \(todasLasMascotas.count)")
+        for m in todasLasMascotas {
+            print("RESPALDO:   - \(m.nombre ?? "?") | propietarioUID = \(m.propietarioUID ?? "nil") | id = \(m.id?.uuidString ?? "nil")")
+        }
+
         let peticion: NSFetchRequest<Mascota> = Mascota.fetchRequest()
         peticion.predicate = NSPredicate(format: "propietarioUID == %@", uid)
         let mascotas = try contexto.fetch(peticion)
+        print("RESPALDO: \(mascotas.count) mascotas pertenecen a esta cuenta")
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
 
         var total = 0
         for mascota in mascotas {
-            guard let id = mascota.id else { continue }
-            let datos = try encoder.encode(MascotaExportable(mascota))
-            guard let json = String(data: datos, encoding: .utf8) else { continue }
-            try await coleccion(uid).document(id.uuidString).setData([
-                "nombre": mascota.nombre ?? "",
-                "datos": json,
-                "actualizado": FieldValue.serverTimestamp()
-            ])
+            guard let id = mascota.id else {
+                print("RESPALDO: se omite \(mascota.nombre ?? "?") porque no tiene id")
+                continue
+            }
+
+            let datos: Data
+            do {
+                datos = try encoder.encode(MascotaExportable(mascota))
+            } catch {
+                print("RESPALDO: ERROR al convertir a JSON: \(error)")
+                throw error
+            }
+            guard let json = String(data: datos, encoding: .utf8) else {
+                print("RESPALDO: no se pudo convertir el JSON a texto")
+                continue
+            }
+
+            print("RESPALDO: subiendo \(mascota.nombre ?? "?") (\(id.uuidString)), \(json.count) caracteres")
+            do {
+                try await coleccion(uid).document(id.uuidString).setData([
+                    "nombre": mascota.nombre ?? "",
+                    "datos": json,
+                    "actualizado": FieldValue.serverTimestamp()
+                ])
+                print("RESPALDO: subida lista \(id.uuidString)")
+            } catch {
+                print("RESPALDO: ERROR de Firestore: \(error)")
+                throw error
+            }
             total += 1
         }
+
+        print("RESPALDO: terminado, \(total) subidas")
         return total
     }
 

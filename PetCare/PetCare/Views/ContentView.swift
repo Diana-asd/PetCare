@@ -17,8 +17,8 @@ struct ContentView: View {
     @FetchRequest private var mascotas: FetchedResults<Mascota>
 
     @State private var mostrarFormulario = false
-    @State private var mascotaAEliminar: Mascota?
     @State private var mostrarRespaldo = false
+    @State private var mascotaAEliminar: Mascota?
 
     init(uid: String) {
         self.uid = uid
@@ -67,8 +67,8 @@ struct ContentView: View {
                         }
                         Button {
                             mostrarRespaldo = true
-                                } label: {
-                                Label("Respaldo en la nube", systemImage: "icloud.and.arrow.up")
+                        } label: {
+                            Label("Respaldo en la nube", systemImage: "icloud.and.arrow.up")
                         }
                         Button(role: .destructive) {
                             auth.cerrarSesion()
@@ -90,6 +90,8 @@ struct ContentView: View {
             }
             .sheet(isPresented: $mostrarFormulario) {
                 AgregarMascotaView()
+            }
+            .sheet(isPresented: $mostrarRespaldo) {
                 RespaldoView(uid: uid)
             }
             .confirmationDialog(
@@ -117,15 +119,16 @@ struct ContentView: View {
     }
 
     private func eliminar(_ mascota: Mascota) {
-            let id = mascota.id
-            viewContext.delete(mascota)
-            try? viewContext.save()
-            if let id {
-                RespaldoService.eliminarEnNube(uid: uid, id: id)
-            }
+        let id = mascota.id
+        viewContext.delete(mascota)
+        try? viewContext.save()
+        if let id {
+            RespaldoService.eliminarEnNube(uid: uid, id: id)
         }
+    }
 
     /// Las mascotas creadas antes del login no tienen dueño:
+    /// la primera cuenta que entra se queda con ellas.
     private func adoptarHuerfanas() {
         let peticion: NSFetchRequest<Mascota> = Mascota.fetchRequest()
         peticion.predicate = NSPredicate(format: "propietarioUID == nil")

@@ -27,11 +27,13 @@ struct RespaldoView: View {
 
                 Section {
                     Button {
+                        print("RESPALDO: botón Respaldar pulsado, uid = \(uid)")
                         vm.respaldar(uid: uid, contexto: viewContext)
                     } label: {
                         Label("Respaldar ahora", systemImage: "icloud.and.arrow.up")
                     }
                     Button {
+                        print("RESPALDO: botón Restaurar pulsado, uid = \(uid)")
                         vm.restaurar(uid: uid, contexto: viewContext)
                     } label: {
                         Label("Restaurar desde la nube", systemImage: "icloud.and.arrow.down")
@@ -59,7 +61,8 @@ struct RespaldoView: View {
                     }
                 }
             }
-            .fondoLista()
+            .scrollContentBackground(.hidden)
+            .background { FondoPatitas() }
             .navigationTitle("Respaldo en la nube")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
