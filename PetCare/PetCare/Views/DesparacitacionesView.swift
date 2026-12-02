@@ -4,7 +4,6 @@
 //
 //  Created by Christian on 23/11/26.
 //
-
 import SwiftUI
 import CoreData
 
@@ -14,6 +13,7 @@ struct DesparasitacionesView: View {
 
     @FetchRequest private var registros: FetchedResults<Desparasitacion>
     @State private var mostrarFormulario = false
+    @State private var registroEnEdicion: Desparasitacion?
 
     init(mascota: Mascota) {
         self.mascota = mascota
@@ -27,9 +27,25 @@ struct DesparasitacionesView: View {
         List {
             ForEach(registros) { registro in
                 fila(registro)
+                    .contentShape(Rectangle())
+                    .onTapGesture { registroEnEdicion = registro }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            eliminar(registro)
+                        } label: {
+                            Label("Eliminar", systemImage: "trash")
+                        }
+                        Button {
+                            registroEnEdicion = registro
+                        } label: {
+                            Label("Editar", systemImage: "pencil")
+                        }
+                        .tint(.blue)
+                    }
             }
-            .onDelete(perform: eliminar)
         }
+        .scrollContentBackground(.hidden)
+        .background { FondoPatitas() }
         .overlay {
             if registros.isEmpty {
                 ContentUnavailableView("Sin desparasitaciones",
@@ -37,16 +53,20 @@ struct DesparasitacionesView: View {
                                        description: Text("Toca + para registrar la primera"))
             }
         }
-        .navigationTitle("Desparasitaciones").fondoLista()
+        .navigationTitle("Desparasitaciones")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button { mostrarFormulario = true } label: {
-                    Image(systemName: "plus")
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
                 }
             }
         }
         .sheet(isPresented: $mostrarFormulario) {
             AgregarDesparasitacionView(mascota: mascota)
+        }
+        .sheet(item: $registroEnEdicion) { registro in
+            AgregarDesparasitacionView(mascota: mascota, registro: registro)
         }
     }
 
@@ -80,8 +100,8 @@ struct DesparasitacionesView: View {
         .padding(.vertical, 2)
     }
 
-    private func eliminar(_ offsets: IndexSet) {
-        offsets.map { registros[$0] }.forEach(viewContext.delete)
+    private func eliminar(_ registro: Desparasitacion) {
+        viewContext.delete(registro)
         try? viewContext.save()
     }
 }

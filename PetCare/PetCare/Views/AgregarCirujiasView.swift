@@ -4,21 +4,31 @@
 //
 //  Created by Christian on 23/11/26.
 //
-
 import SwiftUI
 import CoreData
 
 struct AgregarCirugiaView: View {
     let mascota: Mascota
+    let cirugia: Cirugia?
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
 
-    @State private var nombre = ""
-    @State private var gravedad = "Menor"
-    @State private var fecha = Date()
-    @State private var veterinario = ""
-    @State private var notas = ""
+    @State private var nombre: String
+    @State private var gravedad: String
+    @State private var fecha: Date
+    @State private var veterinario: String
+    @State private var notas: String
+
+    init(mascota: Mascota, cirugia: Cirugia? = nil) {
+        self.mascota = mascota
+        self.cirugia = cirugia
+        _nombre = State(initialValue: cirugia?.nombre ?? "")
+        _gravedad = State(initialValue: cirugia?.gravedad ?? "Menor")
+        _fecha = State(initialValue: cirugia?.fecha ?? Date())
+        _veterinario = State(initialValue: cirugia?.veterinario ?? "")
+        _notas = State(initialValue: cirugia?.notas ?? "")
+    }
 
     var body: some View {
         NavigationStack {
@@ -38,7 +48,9 @@ struct AgregarCirugiaView: View {
                     TextField("Notas (opcional)", text: $notas, axis: .vertical)
                 }
             }
-            .navigationTitle("Nueva cirugía").fondoLista()
+            .scrollContentBackground(.hidden)
+            .background { FondoPatitas() }
+            .navigationTitle(cirugia == nil ? "Nueva cirugía" : "Editar cirugía")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -53,19 +65,21 @@ struct AgregarCirugiaView: View {
     }
 
     private func guardar() {
-        let cirugia = Cirugia(context: viewContext)
-        cirugia.id = UUID()
-        cirugia.nombre = nombre.trimmingCharacters(in: .whitespaces)
-        cirugia.gravedad = gravedad
-        cirugia.fecha = fecha
-        cirugia.veterinario = veterinario.isEmpty ? nil : veterinario
-        cirugia.notas = notas.isEmpty ? nil : notas
-        cirugia.mascota = mascota
+        let destino = cirugia ?? Cirugia(context: viewContext)
+        if cirugia == nil {
+            destino.id = UUID()
+            destino.mascota = mascota
+        }
+        destino.nombre = nombre.trimmingCharacters(in: .whitespaces)
+        destino.gravedad = gravedad
+        destino.fecha = fecha
+        destino.veterinario = veterinario.isEmpty ? nil : veterinario
+        destino.notas = notas.isEmpty ? nil : notas
         do {
             try viewContext.save()
             dismiss()
         } catch {
-            print("Error al guardar cirugía: \(error)")
+            print("Error al guardar la cirugía: \(error)")
         }
     }
 }

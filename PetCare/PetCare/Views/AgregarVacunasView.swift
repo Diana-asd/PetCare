@@ -4,22 +4,34 @@
 //
 //  Created by Christian on 23/11/26.
 //
-
 import SwiftUI
 import CoreData
 
 struct AgregarVacunaView: View {
     let mascota: Mascota
+    let vacuna: Vacuna?
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
 
-    @State private var nombre = ""
-    @State private var fecha = Date()
-    @State private var programarRefuerzo = false
-    @State private var proximaFecha = Calendar.current.date(byAdding: .year, value: 1, to: Date()) ?? Date()
-    @State private var veterinario = ""
-    @State private var notas = ""
+    @State private var nombre: String
+    @State private var fecha: Date
+    @State private var programarRefuerzo: Bool
+    @State private var proximaFecha: Date
+    @State private var veterinario: String
+    @State private var notas: String
+
+    init(mascota: Mascota, vacuna: Vacuna? = nil) {
+        self.mascota = mascota
+        self.vacuna = vacuna
+        let enUnAnio = Calendar.current.date(byAdding: .year, value: 1, to: Date()) ?? Date()
+        _nombre = State(initialValue: vacuna?.nombre ?? "")
+        _fecha = State(initialValue: vacuna?.fecha ?? Date())
+        _programarRefuerzo = State(initialValue: vacuna?.proximaFecha != nil)
+        _proximaFecha = State(initialValue: vacuna?.proximaFecha ?? enUnAnio)
+        _veterinario = State(initialValue: vacuna?.veterinario ?? "")
+        _notas = State(initialValue: vacuna?.notas ?? "")
+    }
 
     var body: some View {
         NavigationStack {
@@ -41,7 +53,9 @@ struct AgregarVacunaView: View {
                     TextField("Notas (opcional)", text: $notas, axis: .vertical)
                 }
             }
-            .navigationTitle("Nueva vacuna").fondoLista()
+            .scrollContentBackground(.hidden)
+            .background { FondoPatitas() }
+            .navigationTitle(vacuna == nil ? "Nueva vacuna" : "Editar vacuna")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -56,19 +70,21 @@ struct AgregarVacunaView: View {
     }
 
     private func guardar() {
-        let vacuna = Vacuna(context: viewContext)
-        vacuna.id = UUID()
-        vacuna.nombre = nombre.trimmingCharacters(in: .whitespaces)
-        vacuna.fecha = fecha
-        vacuna.proximaFecha = programarRefuerzo ? proximaFecha : nil
-        vacuna.veterinario = veterinario.isEmpty ? nil : veterinario
-        vacuna.notas = notas.isEmpty ? nil : notas
-        vacuna.mascota = mascota
+        let destino = vacuna ?? Vacuna(context: viewContext)
+        if vacuna == nil {
+            destino.id = UUID()
+            destino.mascota = mascota
+        }
+        destino.nombre = nombre.trimmingCharacters(in: .whitespaces)
+        destino.fecha = fecha
+        destino.proximaFecha = programarRefuerzo ? proximaFecha : nil
+        destino.veterinario = veterinario.isEmpty ? nil : veterinario
+        destino.notas = notas.isEmpty ? nil : notas
         do {
             try viewContext.save()
             dismiss()
         } catch {
-            print("Error al guardar vacuna: \(error)")
+            print("Error al guardar la vacuna: \(error)")
         }
     }
 }

@@ -4,21 +4,31 @@
 //
 //  Created by Christian on 23/11/26.
 //
-
 import SwiftUI
 import CoreData
 
 struct AgregarAlergiaView: View {
     let mascota: Mascota
+    let alergia: Alergia?
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
 
-    @State private var alergeno = ""
-    @State private var reaccion = ""
-    @State private var conoceFecha = false
-    @State private var fechaDeteccion = Date()
-    @State private var notas = ""
+    @State private var alergeno: String
+    @State private var reaccion: String
+    @State private var conoceFecha: Bool
+    @State private var fechaDeteccion: Date
+    @State private var notas: String
+
+    init(mascota: Mascota, alergia: Alergia? = nil) {
+        self.mascota = mascota
+        self.alergia = alergia
+        _alergeno = State(initialValue: alergia?.alergeno ?? "")
+        _reaccion = State(initialValue: alergia?.reaccion ?? "")
+        _conoceFecha = State(initialValue: alergia?.fechaDeteccion != nil)
+        _fechaDeteccion = State(initialValue: alergia?.fechaDeteccion ?? Date())
+        _notas = State(initialValue: alergia?.notas ?? "")
+    }
 
     var body: some View {
         NavigationStack {
@@ -38,7 +48,9 @@ struct AgregarAlergiaView: View {
                     TextField("Notas (opcional)", text: $notas, axis: .vertical)
                 }
             }
-            .navigationTitle("Nueva alergia").fondoLista()
+            .scrollContentBackground(.hidden)
+            .background { FondoPatitas() }
+            .navigationTitle(alergia == nil ? "Nueva alergia" : "Editar alergia")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -53,18 +65,20 @@ struct AgregarAlergiaView: View {
     }
 
     private func guardar() {
-        let alergia = Alergia(context: viewContext)
-        alergia.id = UUID()
-        alergia.alergeno = alergeno.trimmingCharacters(in: .whitespaces)
-        alergia.reaccion = reaccion.isEmpty ? nil : reaccion
-        alergia.fechaDeteccion = conoceFecha ? fechaDeteccion : nil
-        alergia.notas = notas.isEmpty ? nil : notas
-        alergia.mascota = mascota
+        let destino = alergia ?? Alergia(context: viewContext)
+        if alergia == nil {
+            destino.id = UUID()
+            destino.mascota = mascota
+        }
+        destino.alergeno = alergeno.trimmingCharacters(in: .whitespaces)
+        destino.reaccion = reaccion.isEmpty ? nil : reaccion
+        destino.fechaDeteccion = conoceFecha ? fechaDeteccion : nil
+        destino.notas = notas.isEmpty ? nil : notas
         do {
             try viewContext.save()
             dismiss()
         } catch {
-            print("Error al guardar alergia: \(error)")
+            print("Error al guardar la alergia: \(error)")
         }
     }
 }

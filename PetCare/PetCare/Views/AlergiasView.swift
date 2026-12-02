@@ -4,7 +4,6 @@
 //
 //  Created by Christian on 23/11/26.
 //
-
 import SwiftUI
 import CoreData
 
@@ -14,6 +13,7 @@ struct AlergiasView: View {
 
     @FetchRequest private var alergias: FetchedResults<Alergia>
     @State private var mostrarFormulario = false
+    @State private var alergiaEnEdicion: Alergia?
 
     init(mascota: Mascota) {
         self.mascota = mascota
@@ -27,9 +27,25 @@ struct AlergiasView: View {
         List {
             ForEach(alergias) { alergia in
                 fila(alergia)
+                    .contentShape(Rectangle())
+                    .onTapGesture { alergiaEnEdicion = alergia }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            eliminar(alergia)
+                        } label: {
+                            Label("Eliminar", systemImage: "trash")
+                        }
+                        Button {
+                            alergiaEnEdicion = alergia
+                        } label: {
+                            Label("Editar", systemImage: "pencil")
+                        }
+                        .tint(.blue)
+                    }
             }
-            .onDelete(perform: eliminar)
         }
+        .scrollContentBackground(.hidden)
+        .background { FondoPatitas() }
         .overlay {
             if alergias.isEmpty {
                 ContentUnavailableView("Sin alergias",
@@ -37,16 +53,20 @@ struct AlergiasView: View {
                                        description: Text("Toca + para registrar una"))
             }
         }
-        .navigationTitle("Alergias").fondoLista()
+        .navigationTitle("Alergias")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button { mostrarFormulario = true } label: {
-                    Image(systemName: "plus")
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
                 }
             }
         }
         .sheet(isPresented: $mostrarFormulario) {
             AgregarAlergiaView(mascota: mascota)
+        }
+        .sheet(item: $alergiaEnEdicion) { alergia in
+            AgregarAlergiaView(mascota: mascota, alergia: alergia)
         }
     }
 
@@ -73,8 +93,8 @@ struct AlergiasView: View {
         .padding(.vertical, 2)
     }
 
-    private func eliminar(_ offsets: IndexSet) {
-        offsets.map { alergias[$0] }.forEach(viewContext.delete)
+    private func eliminar(_ alergia: Alergia) {
+        viewContext.delete(alergia)
         try? viewContext.save()
     }
 }

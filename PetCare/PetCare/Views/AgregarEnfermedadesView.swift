@@ -4,21 +4,31 @@
 //
 //  Created by Christian on 23/11/26.
 //
-
 import SwiftUI
 import CoreData
 
 struct AgregarEnfermedadView: View {
     let mascota: Mascota
+    let enfermedad: Enfermedad?
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
 
-    @State private var nombre = ""
-    @State private var fechaInicio = Date()
-    @State private var estado = "Activa"
-    @State private var tratamiento = ""
-    @State private var notas = ""
+    @State private var nombre: String
+    @State private var fechaInicio: Date
+    @State private var estado: String
+    @State private var tratamiento: String
+    @State private var notas: String
+
+    init(mascota: Mascota, enfermedad: Enfermedad? = nil) {
+        self.mascota = mascota
+        self.enfermedad = enfermedad
+        _nombre = State(initialValue: enfermedad?.nombre ?? "")
+        _fechaInicio = State(initialValue: enfermedad?.fechaInicio ?? Date())
+        _estado = State(initialValue: enfermedad?.estado ?? "Activa")
+        _tratamiento = State(initialValue: enfermedad?.tratamiento ?? "")
+        _notas = State(initialValue: enfermedad?.notas ?? "")
+    }
 
     var body: some View {
         NavigationStack {
@@ -40,7 +50,9 @@ struct AgregarEnfermedadView: View {
                     TextField("Notas (opcional)", text: $notas, axis: .vertical)
                 }
             }
-            .navigationTitle("Nueva enfermedad").fondoLista()
+            .scrollContentBackground(.hidden)
+            .background { FondoPatitas() }
+            .navigationTitle(enfermedad == nil ? "Nueva enfermedad" : "Editar enfermedad")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -55,19 +67,21 @@ struct AgregarEnfermedadView: View {
     }
 
     private func guardar() {
-        let enfermedad = Enfermedad(context: viewContext)
-        enfermedad.id = UUID()
-        enfermedad.nombre = nombre.trimmingCharacters(in: .whitespaces)
-        enfermedad.fechaInicio = fechaInicio
-        enfermedad.estado = estado
-        enfermedad.tratamiento = tratamiento.isEmpty ? nil : tratamiento
-        enfermedad.notas = notas.isEmpty ? nil : notas
-        enfermedad.mascota = mascota
+        let destino = enfermedad ?? Enfermedad(context: viewContext)
+        if enfermedad == nil {
+            destino.id = UUID()
+            destino.mascota = mascota
+        }
+        destino.nombre = nombre.trimmingCharacters(in: .whitespaces)
+        destino.fechaInicio = fechaInicio
+        destino.estado = estado
+        destino.tratamiento = tratamiento.isEmpty ? nil : tratamiento
+        destino.notas = notas.isEmpty ? nil : notas
         do {
             try viewContext.save()
             dismiss()
         } catch {
-            print("Error al guardar enfermedad: \(error)")
+            print("Error al guardar la enfermedad: \(error)")
         }
     }
 }

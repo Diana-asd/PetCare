@@ -4,7 +4,6 @@
 //
 //  Created by Christian on 23/11/26.
 //
-
 import SwiftUI
 import CoreData
 
@@ -14,6 +13,7 @@ struct EnfermedadesView: View {
 
     @FetchRequest private var enfermedades: FetchedResults<Enfermedad>
     @State private var mostrarFormulario = false
+    @State private var enfermedadEnEdicion: Enfermedad?
 
     init(mascota: Mascota) {
         self.mascota = mascota
@@ -27,9 +27,25 @@ struct EnfermedadesView: View {
         List {
             ForEach(enfermedades) { enfermedad in
                 fila(enfermedad)
+                    .contentShape(Rectangle())
+                    .onTapGesture { enfermedadEnEdicion = enfermedad }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            eliminar(enfermedad)
+                        } label: {
+                            Label("Eliminar", systemImage: "trash")
+                        }
+                        Button {
+                            enfermedadEnEdicion = enfermedad
+                        } label: {
+                            Label("Editar", systemImage: "pencil")
+                        }
+                        .tint(.blue)
+                    }
             }
-            .onDelete(perform: eliminar)
         }
+        .scrollContentBackground(.hidden)
+        .background { FondoPatitas() }
         .overlay {
             if enfermedades.isEmpty {
                 ContentUnavailableView("Sin enfermedades",
@@ -37,16 +53,20 @@ struct EnfermedadesView: View {
                                        description: Text("Toca + para registrar una"))
             }
         }
-        .navigationTitle("Enfermedades").fondoLista()
+        .navigationTitle("Enfermedades")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button { mostrarFormulario = true } label: {
-                    Image(systemName: "plus")
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
                 }
             }
         }
         .sheet(isPresented: $mostrarFormulario) {
             AgregarEnfermedadView(mascota: mascota)
+        }
+        .sheet(item: $enfermedadEnEdicion) { enfermedad in
+            AgregarEnfermedadView(mascota: mascota, enfermedad: enfermedad)
         }
     }
 
@@ -84,8 +104,8 @@ struct EnfermedadesView: View {
         .padding(.vertical, 2)
     }
 
-    private func eliminar(_ offsets: IndexSet) {
-        offsets.map { enfermedades[$0] }.forEach(viewContext.delete)
+    private func eliminar(_ enfermedad: Enfermedad) {
+        viewContext.delete(enfermedad)
         try? viewContext.save()
     }
 }

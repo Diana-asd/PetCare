@@ -4,7 +4,6 @@
 //
 //  Created by Christian on 23/11/26.
 //
-
 import SwiftUI
 import CoreData
 
@@ -14,6 +13,7 @@ struct CirugiasView: View {
 
     @FetchRequest private var cirugias: FetchedResults<Cirugia>
     @State private var mostrarFormulario = false
+    @State private var cirugiaEnEdicion: Cirugia?
 
     init(mascota: Mascota) {
         self.mascota = mascota
@@ -27,9 +27,25 @@ struct CirugiasView: View {
         List {
             ForEach(cirugias) { cirugia in
                 fila(cirugia)
+                    .contentShape(Rectangle())
+                    .onTapGesture { cirugiaEnEdicion = cirugia }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            eliminar(cirugia)
+                        } label: {
+                            Label("Eliminar", systemImage: "trash")
+                        }
+                        Button {
+                            cirugiaEnEdicion = cirugia
+                        } label: {
+                            Label("Editar", systemImage: "pencil")
+                        }
+                        .tint(.blue)
+                    }
             }
-            .onDelete(perform: eliminar)
         }
+        .scrollContentBackground(.hidden)
+        .background { FondoPatitas() }
         .overlay {
             if cirugias.isEmpty {
                 ContentUnavailableView("Sin cirugías",
@@ -37,16 +53,20 @@ struct CirugiasView: View {
                                        description: Text("Toca + para registrar una"))
             }
         }
-        .navigationTitle("Cirugías").fondoLista()
+        .navigationTitle("Cirugías")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button { mostrarFormulario = true } label: {
-                    Image(systemName: "plus")
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
                 }
             }
         }
         .sheet(isPresented: $mostrarFormulario) {
             AgregarCirugiaView(mascota: mascota)
+        }
+        .sheet(item: $cirugiaEnEdicion) { cirugia in
+            AgregarCirugiaView(mascota: mascota, cirugia: cirugia)
         }
     }
 
@@ -84,8 +104,8 @@ struct CirugiasView: View {
         .padding(.vertical, 2)
     }
 
-    private func eliminar(_ offsets: IndexSet) {
-        offsets.map { cirugias[$0] }.forEach(viewContext.delete)
+    private func eliminar(_ cirugia: Cirugia) {
+        viewContext.delete(cirugia)
         try? viewContext.save()
     }
 }

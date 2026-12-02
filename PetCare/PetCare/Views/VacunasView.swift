@@ -4,7 +4,6 @@
 //
 //  Created by Christian on 23/11/26.
 //
-
 import SwiftUI
 import CoreData
 
@@ -14,6 +13,7 @@ struct VacunasView: View {
 
     @FetchRequest private var vacunas: FetchedResults<Vacuna>
     @State private var mostrarFormulario = false
+    @State private var vacunaEnEdicion: Vacuna?
 
     init(mascota: Mascota) {
         self.mascota = mascota
@@ -27,9 +27,25 @@ struct VacunasView: View {
         List {
             ForEach(vacunas) { vacuna in
                 fila(vacuna)
+                    .contentShape(Rectangle())
+                    .onTapGesture { vacunaEnEdicion = vacuna }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            eliminar(vacuna)
+                        } label: {
+                            Label("Eliminar", systemImage: "trash")
+                        }
+                        Button {
+                            vacunaEnEdicion = vacuna
+                        } label: {
+                            Label("Editar", systemImage: "pencil")
+                        }
+                        .tint(.blue)
+                    }
             }
-            .onDelete(perform: eliminar)
         }
+        .scrollContentBackground(.hidden)
+        .background { FondoPatitas() }
         .overlay {
             if vacunas.isEmpty {
                 ContentUnavailableView("Sin vacunas",
@@ -37,16 +53,20 @@ struct VacunasView: View {
                                        description: Text("Toca + para registrar la primera"))
             }
         }
-        .navigationTitle("Vacunas").fondoLista()
+        .navigationTitle("Vacunas")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button { mostrarFormulario = true } label: {
-                    Image(systemName: "plus")
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
                 }
             }
         }
         .sheet(isPresented: $mostrarFormulario) {
             AgregarVacunaView(mascota: mascota)
+        }
+        .sheet(item: $vacunaEnEdicion) { vacuna in
+            AgregarVacunaView(mascota: mascota, vacuna: vacuna)
         }
     }
 
@@ -56,7 +76,7 @@ struct VacunasView: View {
                 Text(vacuna.nombre ?? "Sin nombre")
                     .font(.headline)
                 Spacer()
-                if let estado = estado(de: vacuna) {
+                if let estado = EstadoRefuerzo.desde(vacuna.proximaFecha) {
                     Text(estado.texto)
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 8)
@@ -84,23 +104,8 @@ struct VacunasView: View {
         .padding(.vertical, 2)
     }
 
-    private func estado(de vacuna: Vacuna) -> (texto: String, color: Color)? {
-        guard let proxima = vacuna.proximaFecha else { return nil }
-        let calendario = Calendar.current
-        let hoy = calendario.startOfDay(for: Date())
-        let objetivo = calendario.startOfDay(for: proxima)
-        let dias = calendario.dateComponents([.day], from: hoy, to: objetivo).day ?? 0
-        if dias < 0 {
-            return ("Vencida hace \(-dias) d", .red)
-        } else if dias <= 30 {
-            return (dias == 0 ? "Refuerzo hoy" : "Refuerzo en \(dias) d", .orange)
-        } else {
-            return ("Próxima: \(proxima.formatted(date: .abbreviated, time: .omitted))", .green)
-        }
-    }
-
-    private func eliminar(_ offsets: IndexSet) {
-        offsets.map { vacunas[$0] }.forEach(viewContext.delete)
+    private func eliminar(_ vacuna: Vacuna) {
+        viewContext.delete(vacuna)
         try? viewContext.save()
     }
 }
